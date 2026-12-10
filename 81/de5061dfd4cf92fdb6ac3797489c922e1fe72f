@@ -1,0 +1,60 @@
+backend/summary_agent.py
+  s_b6a9bcac1c9eec::t_b6eed4fa880685 220
+backend/pylon_client.py
+  s_b6a9bcac1c9eec::t_6b27c67e7ab7c2 938,941-942,949-951,954
+frontend/src/components/reportPdf/SupportReportPdfDocument.tsx
+  s_b6a9bcac1c9eec::t_5f3e3776c3839b 187
+  s_b6a9bcac1c9eec::t_327a5f67c05b07 72-73
+  s_b6a9bcac1c9eec::t_4f1a09d2363f0e 79
+  s_b6a9bcac1c9eec::t_a05cf23242604d 56-59
+backend/metrics.py
+  s_b6a9bcac1c9eec::t_5e2590a3b25124 108-116,119-120
+frontend/src/lib/downloads.ts
+  s_b6a9bcac1c9eec::t_2c72c65d07747a 21
+frontend/src/app/customers/page.tsx
+  s_b6a9bcac1c9eec::t_48a41e8c48955e 144
+  s_b6a9bcac1c9eec::t_a725c60753a24f 5
+  s_b6a9bcac1c9eec::t_36894388c08433 738
+frontend/src/components/Sidebar.tsx
+  s_b6a9bcac1c9eec::t_efe0e721bf41e2 35-36,42
+frontend/src/components/TrendChart.tsx
+  s_b6a9bcac1c9eec::t_8df8bb5917de4d 14,17
+backend/main.py
+  s_b6a9bcac1c9eec::t_c357696f2e5423 71
+  s_b6a9bcac1c9eec::t_baa7be60f38d69 2334-2335,2341
+  s_b6a9bcac1c9eec::t_20b1406f4df56c 224-226
+  s_b6a9bcac1c9eec::t_a4549ecbbc898a 2199
+  s_b6a9bcac1c9eec::t_e20284906860a1 1846,1927,2002,2084,2131,2782,3069
+backend/report.py
+  s_b6a9bcac1c9eec::t_d1ab41f23b9282 660,662-663
+  s_b6a9bcac1c9eec::t_32f0325b3922ee 34
+  s_b6a9bcac1c9eec::t_a686f024c2169e 271
+  s_b6a9bcac1c9eec::t_71f51c8b126bdf 237-249
+CLAUDE.md
+  s_b6a9bcac1c9eec::t_9a2fcd3634a2d6 131
+  s_b6a9bcac1c9eec::t_00231fa05d45af 89
+  s_b6a9bcac1c9eec::t_43ef2eb7ae18d7 144
+  s_b6a9bcac1c9eec::t_e9e57e7ede300d 244
+  s_b6a9bcac1c9eec::t_eb551d12862ec0 122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "81de5061dfd4cf92fdb6ac3797489c922e1fe72f",
+  "prompts": {},
+  "humans": {
+    "h_2a88ab6d6001a1": {
+      "author": "simon-langchain <simon@langchain.dev>"
+    }
+  },
+  "sessions": {
+    "s_b6a9bcac1c9eec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "497bc7b1-3779-4567-984b-51ba701d3798",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "simon-langchain <simon@langchain.dev>"
+    }
+  }
+}
