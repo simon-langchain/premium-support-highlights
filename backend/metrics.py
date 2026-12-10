@@ -18,7 +18,7 @@ def _parse_dt(iso_str: str | None) -> datetime | None:
         return None
 
 
-def compute_monthly_metrics(issues: list[dict], months: int = 6) -> list[dict]:
+def compute_monthly_metrics(issues: list[dict], months: int = 6, now: datetime | None = None) -> list[dict]:
     """Compute monthly ticket counts for the last N months.
 
     Generates a bucket for every month in the window, even if zero tickets
@@ -29,7 +29,7 @@ def compute_monthly_metrics(issues: list[dict], months: int = 6) -> list[dict]:
           month (str), year (int), month_num (int),
           tickets_raised (int), closed_tickets (int)
     """
-    now = datetime.now(timezone.utc)
+    now = now or datetime.now(timezone.utc)
 
     # Build ordered bucket list: (year, month_num) tuples by subtracting
     # calendar months directly — avoids 30-day approximation skipping short
@@ -105,19 +105,23 @@ def _compute_daily_metrics(issues: list[dict], days: int) -> list[dict]:
     ]
 
 
-def _months_since_first_issue(issues: list[dict]) -> int:
+def _months_since_first_issue(issues: list[dict], now: datetime) -> int:
     """Monthly buckets needed to reach back to the oldest issue's month (at least 1)."""
-    dates = [d for i in issues if (d := _parse_dt(i.get("created_at")))]
-    if not dates:
+    # (year, month) pairs, so a timestamp without an offset can't break the comparison
+    months = [(d.year, d.month) for i in issues if (d := _parse_dt(i.get("created_at")))]
+    if not months:
         return 1
-    first, now = min(dates), datetime.now(timezone.utc)
-    return max(1, (now.year - first.year) * 12 + now.month - first.month + 1)
+    year, month = min(months)
+    return max(1, (now.year - year) * 12 + now.month - month + 1)
 
 
 def compute_period_metrics(issues: list[dict], period: str) -> list[dict]:
     """Dispatch to daily or monthly metric computation based on period."""
     if period == "all":
-        return compute_monthly_metrics(issues, months=_months_since_first_issue(issues))
+        # One `now` for the count and the buckets, or a month turning over between
+        # the two would drop the oldest month
+        now = datetime.now(timezone.utc)
+        return compute_monthly_metrics(issues, months=_months_since_first_issue(issues, now), now=now)
     if period == "7d":
         return _compute_daily_metrics(issues, 7)
     if period == "1m":

@@ -2203,6 +2203,8 @@ _PRIORITY_LABELS = {
     "urgent": "Sev 1", "high": "Sev 2", "medium": "Sev 3", "low": "Sev 4", "none": "—",
 }
 
+_SLACK_TREND_MAX_ROWS = 36
+
 # Emoji stand-ins for colour-coded badges
 _PRIORITY_EMOJI = {
     "urgent": ":red_circle:",
@@ -2331,14 +2333,17 @@ def _build_metrics_blocks(
     # Trend chart
     monthly = payload.get("monthly_metrics", [])
     if "ticket_trend" in secs and len(monthly) >= 2:
-        labels = trend_labels(monthly)
+        # Slack rejects section text over 3000 characters (~50 a row), so a long
+        # all-time trend shows its latest months
+        shown = monthly[-_SLACK_TREND_MAX_ROWS:]
+        labels = trend_labels(monthly)[-_SLACK_TREND_MAX_ROWS:]
         label_w = max(len(label) for label in labels)
-        raised_vals = [m["tickets_raised"] for m in monthly]
-        closed_vals = [m["closed_tickets"] for m in monthly]
+        raised_vals = [m["tickets_raised"] for m in shown]
+        closed_vals = [m["closed_tickets"] for m in shown]
         shared_max = max(max(raised_vals), max(closed_vals), 1)
         bar_width = 15
         rows = []
-        for label, m in zip(labels, monthly):
+        for label, m in zip(labels, shown):
             raised = m["tickets_raised"]
             closed = m["closed_tickets"]
             r_len = round(raised / shared_max * bar_width)
@@ -2349,6 +2354,8 @@ def _build_metrics_blocks(
         gap = label_w + 2
         header_row = f"`{'':{gap}}{'Raised':^18}  {'Closed':^18}`"
         trend_label = ":calendar: *TICKET TREND*"
+        if len(shown) < len(monthly):
+            trend_label += f"  ·  last {len(shown)} months"
         blocks += [
             {"type": "divider"},
             {"type": "context", "elements": [{"type": "mrkdwn", "text": trend_label}]},

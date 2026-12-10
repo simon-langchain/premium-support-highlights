@@ -503,8 +503,11 @@ export default function Home() {
       setSummaryLoading(false);
       setSummaryError(null);
 
+      // A response for an account or period the user has since moved off (an uncached
+      // All Time load can take a while) must not replace the newer one
       fetchAccountData(account.id, account.name, period, force)
         .then((data) => {
+          if (abortCtrl.signal.aborted) return;
           setAccountData(data);
           setDataUpdatedAt(new Date());
           const openNumbers = data.open_issues.map((i) => i.number);
@@ -531,8 +534,8 @@ export default function Home() {
 
           runSummaryPipeline(account, openNumbers, false, abortCtrl.signal);
         })
-        .catch((err) => setError(err.message))
-        .finally(() => setLoading(false));
+        .catch((err) => { if (!abortCtrl.signal.aborted) setError(err.message); })
+        .finally(() => { if (!abortCtrl.signal.aborted) setLoading(false); });
 
       return () => abortCtrl.abort();
     },
