@@ -18,7 +18,7 @@ function getStateLabels(accountName: string): Record<string, string> {
 }
 
 const PERIOD_LABELS: Record<string, string> = {
-  "7d": "7 Days", "1m": "1 Month", "3m": "3 Months", "6m": "6 Months", "1y": "1 Year",
+  "7d": "7 Days", "1m": "1 Month", "3m": "3 Months", "6m": "6 Months", "1y": "1 Year", "all": "All Time",
 };
 
 function cell(value: string | number | null | undefined): string {

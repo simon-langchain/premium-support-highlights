@@ -217,6 +217,7 @@ _PERIOD_LABELS = {
     "3m": "3-Month",
     "6m": "6-Month",
     "1y": "12-Month",
+    "all": "All-Time",
 }
 
 

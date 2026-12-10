@@ -105,8 +105,19 @@ def _compute_daily_metrics(issues: list[dict], days: int) -> list[dict]:
     ]
 
 
+def _months_since_first_issue(issues: list[dict]) -> int:
+    """Monthly buckets needed to reach back to the oldest issue's month (at least 1)."""
+    dates = [d for i in issues if (d := _parse_dt(i.get("created_at")))]
+    if not dates:
+        return 1
+    first, now = min(dates), datetime.now(timezone.utc)
+    return max(1, (now.year - first.year) * 12 + now.month - first.month + 1)
+
+
 def compute_period_metrics(issues: list[dict], period: str) -> list[dict]:
     """Dispatch to daily or monthly metric computation based on period."""
+    if period == "all":
+        return compute_monthly_metrics(issues, months=_months_since_first_issue(issues))
     if period == "7d":
         return _compute_daily_metrics(issues, 7)
     if period == "1m":

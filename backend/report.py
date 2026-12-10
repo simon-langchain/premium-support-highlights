@@ -31,6 +31,7 @@ _PERIOD_LABELS: dict[str, str] = {
     "3m": "Last 3 Months",
     "6m": "Last 6 Months",
     "1y": "Last Year",
+    "all": "All Time",
 }
 
 _PRIORITY_LABELS: dict[str, str] = {
@@ -233,6 +234,19 @@ def _render_metrics(payload: dict, period_label: str, max_cols: int = 4) -> str:
     return html
 
 
+def trend_labels(monthly: list[dict]) -> list[str]:
+    """Short row labels for the ticket trend (HTML/email, PDF, Slack).
+
+    Daily buckets keep their day ("Dec 6"). Monthly buckets ("Dec 2025", which carry
+    `year`) drop the year, unless the series runs past 12 months (all time), where
+    "Dec '25" keeps repeated month names apart."""
+    if not all("year" in m for m in monthly):
+        return [m["month"] for m in monthly]
+    if len(monthly) > 12:
+        return [f"{m['month'][:3]} '{m['year'] % 100:02d}" for m in monthly]
+    return [m["month"][:3] for m in monthly]
+
+
 def _render_trend(monthly: list[dict]) -> str:
     if not monthly:
         return ""
@@ -254,8 +268,7 @@ def _render_trend(monthly: list[dict]) -> str:
     )
 
     rows = []
-    for m in monthly:
-        short = m["month"].split()[0] if " " in m["month"] else m["month"]
+    for short, m in zip(trend_labels(monthly), monthly):
         raised = m["tickets_raised"]
         closed = m["closed_tickets"]
         r_pct = max(int(raised / max_val * 100), 2) if raised else 0
@@ -644,9 +657,10 @@ def build_report_model(
         top, bottom = _metric_cards(payload, period_label)
         model["metrics"] = {"top": top, "bottom": bottom}
     if "ticket_trend" in secs and payload.get("monthly_metrics"):
+        monthly = payload["monthly_metrics"]
         model["trend"] = [
-            {"month": m["month"].split()[0], "raised": m["tickets_raised"], "closed": m["closed_tickets"]}
-            for m in payload["monthly_metrics"]
+            {"month": label, "raised": m["tickets_raised"], "closed": m["closed_tickets"]}
+            for label, m in zip(trend_labels(monthly), monthly)
         ]
     if "breakdowns" in secs:
         model["breakdowns"] = [

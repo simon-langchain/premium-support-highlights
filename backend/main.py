@@ -68,6 +68,7 @@ from report import (
     build_report_model,
     business_priority_breakdown,
     generate_report_html,
+    trend_labels,
 )
 from ticket_summarizer import parse_ticket_output
 from llm import AVAILABLE_MODELS, DEFAULT_MODEL_ID
@@ -220,6 +221,9 @@ def _cache_set(key: str, data: object) -> None:
 
 OPEN_STATES = ["new", "waiting_on_you", "on_hold", "waiting_on_customer"]
 VALID_PERIODS = {"7d", "1m", "3m", "6m", "1y"}
+# The account dashboard and its exports also offer all time. The team dashboard (org-wide
+# searches) and scheduled reports stay on VALID_PERIODS.
+ACCOUNT_PERIODS = VALID_PERIODS | {"all"}
 ALL_SECTIONS = frozenset({"key_metrics", "ticket_trend", "breakdowns", "account_summary", "open_issues"})
 _METRONOME_ID_SLUG = pylon_client.METRONOME_ID_SLUG
 
@@ -1839,7 +1843,7 @@ async def get_account_data(
     _email: str = Depends(require_auth),
 ):
     """Fetch issues and compute all metrics for an account."""
-    if period not in VALID_PERIODS:
+    if period not in ACCOUNT_PERIODS:
         period = "6m"
 
     payload_key = f"payload:{account_id}:{period}"
@@ -1920,7 +1924,7 @@ def _read_cached_summaries(open_issues: list[dict], model: str, cache: dict | No
 @app.post("/api/accounts/{account_id}/summary")
 async def get_account_summary(account_id: str, body: SummaryRequest, _email: str = Depends(require_auth)):
     """Generate an AI account summary, streamed as SSE to keep the connection alive."""
-    period = body.period if body.period in VALID_PERIODS else "6m"
+    period = body.period if body.period in ACCOUNT_PERIODS else "6m"
     field_labels, open_issues, period_issues, csat_responses = await _fetch_raw_data(account_id, period)
     payload = _build_payload(field_labels, open_issues, period_issues, csat_responses, period, account_id)
     summarise_tickets = make_summarise_tickets_tool(open_issues, body.force, account_name=body.account_name, model=body.model)
@@ -1995,7 +1999,7 @@ async def get_account_report(
     from (defaults to DEFAULT_MODEL_ID) — pass the model the caller last used to
     generate summaries for this account, if known.
     """
-    if period not in VALID_PERIODS:
+    if period not in ACCOUNT_PERIODS:
         period = "6m"
     ticket_model = model or DEFAULT_MODEL_ID
 
@@ -2077,7 +2081,7 @@ async def get_account_report_data(
 ):
     """The /report content as JSON, for the dashboard's downloadable PDF (rendered
     client-side with React-PDF). Same inputs and data as /report."""
-    if period not in VALID_PERIODS:
+    if period not in ACCOUNT_PERIODS:
         period = "6m"
     ticket_model = model or DEFAULT_MODEL_ID
 
@@ -2124,7 +2128,7 @@ async def email_account_report(account_id: str, body: EmailReportRequest, _email
             detail="Email is not configured. Set SMTP_HOST, SMTP_USER, and SMTP_PASSWORD.",
         )
 
-    period = body.period if body.period in VALID_PERIODS else "6m"
+    period = body.period if body.period in ACCOUNT_PERIODS else "6m"
 
     field_labels, open_issues, period_issues, csat_responses = await _fetch_raw_data(
         account_id, period
@@ -2192,6 +2196,7 @@ async def email_account_report(account_id: str, body: EmailReportRequest, _email
 
 _PERIOD_DISPLAY = {
     "7d": "7 Days", "1m": "1 Month", "3m": "3 Months", "6m": "6 Months", "1y": "1 Year",
+    "all": "All Time",
 }
 
 _PRIORITY_LABELS = {
@@ -2326,15 +2331,14 @@ def _build_metrics_blocks(
     # Trend chart
     monthly = payload.get("monthly_metrics", [])
     if "ticket_trend" in secs and len(monthly) >= 2:
-        is_daily = period in ("7d", "1m")
-        label_w = 6 if is_daily else 3
+        labels = trend_labels(monthly)
+        label_w = max(len(label) for label in labels)
         raised_vals = [m["tickets_raised"] for m in monthly]
         closed_vals = [m["closed_tickets"] for m in monthly]
         shared_max = max(max(raised_vals), max(closed_vals), 1)
         bar_width = 15
         rows = []
-        for m in monthly:
-            label = m["month"] if is_daily else m["month"][:3]
+        for label, m in zip(labels, monthly):
             raised = m["tickets_raised"]
             closed = m["closed_tickets"]
             r_len = round(raised / shared_max * bar_width)
@@ -2775,7 +2779,7 @@ async def post_slack_report(
             detail="Slack is not configured. Set SLACK_BOT_TOKEN.",
         )
 
-    period = body.period if body.period in VALID_PERIODS else "6m"
+    period = body.period if body.period in ACCOUNT_PERIODS else "6m"
 
     # Resolve target channel: env override → request body override → account default
     override_channel = os.environ.get("SLACK_OVERRIDE_CHANNEL", "").strip()
@@ -3062,7 +3066,7 @@ async def slack_actions(request: Request, background_tasks: BackgroundTasks):
         account_id = value["account_id"]
         account_name = value["account_name"]
         period = value["period"]
-        if period not in VALID_PERIODS:
+        if period not in ACCOUNT_PERIODS:
             period = "6m"
         offset = int(value.get("offset", 0))
         show_linked_ids = bool(value.get("linked", False))
