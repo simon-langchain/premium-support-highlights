@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Copy, Loader2, ArrowUpDown, ChevronRight, Clock, Presentation, CheckCircle2, Circle, ExternalLink, X, RefreshCw, Trash2 } from "lucide-react";
-import Sidebar from "@/components/Sidebar";
+import Sidebar, { PERIODS } from "@/components/Sidebar";
 import MetricCard from "@/components/MetricCard";
 import TicketCard from "@/components/TicketCard";
 import DuplicateGroupCard from "@/components/DuplicateGroupCard";
@@ -141,7 +141,7 @@ const STATE_ORDER: Record<string, number> = {
 };
 
 const PERIOD_LABELS: Record<string, string> = {
-  "7d": "7d", "1m": "1mo", "3m": "3mo", "6m": "6mo", "1y": "1yr",
+  "7d": "7d", "1m": "1mo", "3m": "3mo", "6m": "6mo", "1y": "1yr", "all": "all time",
 };
 
 function formatResolutionTime(hours: number): string {
@@ -503,8 +503,11 @@ export default function Home() {
       setSummaryLoading(false);
       setSummaryError(null);
 
+      // A response for an account or period the user has since moved off (an uncached
+      // All Time load can take a while) must not replace the newer one
       fetchAccountData(account.id, account.name, period, force)
         .then((data) => {
+          if (abortCtrl.signal.aborted) return;
           setAccountData(data);
           setDataUpdatedAt(new Date());
           const openNumbers = data.open_issues.map((i) => i.number);
@@ -531,8 +534,8 @@ export default function Home() {
 
           runSummaryPipeline(account, openNumbers, false, abortCtrl.signal);
         })
-        .catch((err) => setError(err.message))
-        .finally(() => setLoading(false));
+        .catch((err) => { if (!abortCtrl.signal.aborted) setError(err.message); })
+        .finally(() => { if (!abortCtrl.signal.aborted) setLoading(false); });
 
       return () => abortCtrl.abort();
     },
@@ -735,13 +738,7 @@ export default function Home() {
                   Time Period
                 </label>
                 <OptionPicker
-                  options={[
-                    { value: "7d", label: "7 Days" },
-                    { value: "1m", label: "1 Month" },
-                    { value: "3m", label: "3 Months" },
-                    { value: "6m", label: "6 Months" },
-                    { value: "1y", label: "1 Year" },
-                  ]}
+                  options={PERIODS}
                   value={period}
                   onChange={setPeriod}
                 />

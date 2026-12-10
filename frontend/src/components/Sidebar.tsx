@@ -32,12 +32,14 @@ interface SidebarProps {
   onAccountSettingChange: (key: keyof AccountSettings, value: boolean) => void;
 }
 
-const PERIODS = [
+/** Account dashboard periods ("all" = no start date; the team dashboard and schedules don't offer it) */
+export const PERIODS = [
   { value: "7d", label: "7 Days" },
   { value: "1m", label: "1 Month" },
   { value: "3m", label: "3 Months" },
   { value: "6m", label: "6 Months" },
   { value: "1y", label: "1 Year" },
+  { value: "all", label: "All Time" },
 ];
 
 const Logo = () => (

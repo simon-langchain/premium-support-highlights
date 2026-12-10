@@ -53,6 +53,10 @@ function MetricCard({ card }: { card: ReportMetricCard }) {
   );
 }
 
+// A fresh A4 page holds 27 trend rows under the heading. A longer trend (1 month's daily rows,
+// all time) can't be kept whole, so it breaks between rows instead of running off the page.
+const TREND_ROWS_KEPT_WHOLE = 24;
+
 function Trend({ rows }: { rows: NonNullable<ReportModel["trend"]> }) {
   const max = Math.max(1, ...rows.flatMap((r) => [r.raised, r.closed]));
   const pct = (n: number) => (n ? `${Math.max((n / max) * 100, 2)}%` : "0%");
@@ -65,14 +69,14 @@ function Trend({ rows }: { rows: NonNullable<ReportModel["trend"]> }) {
     </View>
   );
   return (
-    <View style={styles.trendBox} wrap={false}>
-      <View style={styles.trendHeaderRow}>
+    <View style={styles.trendBox} wrap={rows.length > TREND_ROWS_KEPT_WHOLE}>
+      <View style={styles.trendHeaderRow} minPresenceAhead={40}>
         <Text style={[styles.trendHeaderCell, styles.trendHeaderMonth]}>Month</Text>
         <Text style={[styles.trendHeaderCell, { flex: 1, color: colors.accent }]}>Raised</Text>
         <Text style={[styles.trendHeaderCell, { flex: 1, color: colors.closed }]}>Closed</Text>
       </View>
       {rows.map((r) => (
-        <View key={r.month} style={styles.trendRow}>
+        <View key={r.month} style={styles.trendRow} wrap={false}>
           <Text style={styles.trendMonth}>{r.month}</Text>
           {series(r.raised, colors.accent)}
           {series(r.closed, colors.closed)}
@@ -180,7 +184,7 @@ export function SupportReportPdfDocument({ model }: { model: ReportModel }) {
         )}
 
         {model.trend && (
-          <View wrap={false}>
+          <View wrap={model.trend.length > TREND_ROWS_KEPT_WHOLE}>
             <SectionHeading>Ticket Trend</SectionHeading>
             <Trend rows={model.trend} />
           </View>

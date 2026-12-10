@@ -11,8 +11,10 @@ import type { MonthlyMetric } from "@/lib/api";
 const PERIOD_TITLES: Record<string, string> = {
   "7d": "7-Day Ticket Trend",
   "1m": "30-Day Ticket Trend",
+  "3m": "3-Month Ticket Trend",
   "6m": "6-Month Ticket Trend",
   "1y": "12-Month Ticket Trend",
+  "all": "All-Time Ticket Trend",
 };
 
 interface TrendChartProps {

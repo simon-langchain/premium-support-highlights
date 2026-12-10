@@ -935,22 +935,23 @@ def attach_requester_names(issues: list[dict]) -> None:
         i["requester_name"] = (cache.get(rid) or {}).get("name", "") if rid else ""
 
 
-def make_date_range(period: str) -> tuple[str, str]:
+def make_date_range(period: str) -> tuple[str | None, str]:
     """Return (created_after, created_before) ISO strings for the given period.
 
-    period: "7d" | "1m" | "3m" | "6m" | "1y"
+    period: "7d" | "1m" | "3m" | "6m" | "1y", or "all" (account dashboard only:
+    created_after is None, i.e. no lower bound)
 
     Shared by both the customer-account dashboard and the internal team
     dashboard, so this fix (the "3m" key was previously missing here,
     silently falling through to the 183-day/"6m" default) applies to both.
     """
     now = datetime.now(timezone.utc)
+    end = now.isoformat().replace("+00:00", "Z")
+    if period == "all":
+        return None, end
     days = {"7d": 7, "1m": 30, "3m": 91, "6m": 183, "1y": 365}.get(period, 183)
     start = now - timedelta(days=days)
-    return (
-        start.isoformat().replace("+00:00", "Z"),
-        now.isoformat().replace("+00:00", "Z"),
-    )
+    return start.isoformat().replace("+00:00", "Z"), end
 
 
 def get_account(account_id: str) -> dict | None:
