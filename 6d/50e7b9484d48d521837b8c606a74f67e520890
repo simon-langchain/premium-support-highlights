@@ -1,0 +1,25 @@
+frontend/src/app/api/[...path]/route.ts
+  s_b6a9bcac1c9eec::t_0eed01b257c112 14-18,24
+  s_b6a9bcac1c9eec::t_9a5fab5799951b 37,42-49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6d50e7b9484d48d521837b8c606a74f67e520890",
+  "prompts": {},
+  "humans": {
+    "h_2a88ab6d6001a1": {
+      "author": "simon-langchain <simon@langchain.dev>"
+    }
+  },
+  "sessions": {
+    "s_b6a9bcac1c9eec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "497bc7b1-3779-4567-984b-51ba701d3798",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "simon-langchain <simon@langchain.dev>"
+    }
+  }
+}
